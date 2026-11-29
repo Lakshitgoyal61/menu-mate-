@@ -18,5 +18,6 @@ if errorlevel 1 (
 
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 60; $i++) { try { (New-Object Net.Sockets.TcpClient('localhost',8081)).Close(); Start-Process 'http://localhost:8081'; break } catch { Start-Sleep 1 } }"
 
-echo Starting Menu Mate on http://localhost:8081  (close this window to stop)java -cp "out;lib/*" Main
+echo Starting Menu Mate on http://localhost:8081  (close this window to stop)
+java -cp "out;lib/*" Main
 pause

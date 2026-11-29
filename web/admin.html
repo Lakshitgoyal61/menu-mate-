@@ -30,7 +30,7 @@
         </form>
     </div>
 
-    <h1>Tables &amp; QR codes</h1>
+    <h1>Tables</h1>
     <div id="tables" class="grid"></div>
 </main>
 
@@ -96,8 +96,6 @@
         document.getElementById('tables').innerHTML = data.tables.map(t => `
             <div class="card" style="text-align:center">
                 <b>Table ${t.number}</b> ${t.vip ? '<span class="tag VIP">VIP</span>' : ''}
-                <img src="/api/admin/qr?token=${encodeURIComponent(t.token)}" alt="QR code of table ${t.number}" style="width:100%">
-                <div class="muted" style="word-break:break-all">${esc(data.baseUrl)}/menu.html?table=${esc(t.token)}</div>
             </div>`).join('');
     }
 
