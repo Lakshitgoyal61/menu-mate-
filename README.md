@@ -11,9 +11,9 @@ No framework: Java's built-in web server (`com.sun.net.httpserver`) answers the 
 
 | Staff login          | Password    | Screen  |
 |----------------------|-------------|---------|
-| luckygoyal@gmail.com | lucky123    | Admin   |
-| geetansh@gmail.com   | geetansh123 | Kitchen |
-| shreshth@gmail.com   | shreshth123 | Waiter  |
+| luckygoyal@gmail.com | lucky123    | Manager |
+| geetansh@gmail.com   | geetansh123 | Waiter  |
+| shreshth@gmail.com   | shreshth123 | Kitchen |
 
 ## Where everything is
 
