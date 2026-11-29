@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My orders - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+
+<main class="container narrow">
+    <div id="message" class="msg"></div>
+    <h1>My orders</h1>
+    <div id="orders"></div>
+    <a id="billLink" class="btn" href="#">Go to bill</a>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    const token = tableToken();
+    document.getElementById('billLink').href = '/bill.html?table=' + encodeURIComponent(token);
+    if (location.search.includes('placed=1')) showMessage('Order placed! The kitchen has it.', false);
+
+    async function showOrders() {
+        const orders = await getJson('/api/guest/orders?token=' + encodeURIComponent(token));
+        let html = orders.length ? '' : '<p class="muted">No orders yet.</p>';
+        for (const o of orders) {
+            html += `<div class="card">
+                <div class="row"><b>Order #${o.id} by ${esc(o.guestName)}</b><span class="tag ${o.status}">${o.status}</span></div>
+                ${o.items.map(i => `<div class="row"><span>${i.quantity} x ${esc(i.name)}</span><span>${rupees(i.lineTotal)}</span></div>`).join('')}
+                <div class="row"><b>Total ${rupees(o.total)}</b>
+                    ${o.status === 'PREPARING' || o.status === 'READY'
+                        ? `<button class="btn btn-small" onclick="received(${o.id})">Order received</button>` : ''}
+                </div>
+            </div>`;
+        }
+        document.getElementById('orders').innerHTML = html;
+    }
+
+    async function received(orderId) {
+        try {
+            await postForm('/api/guest/received', { token, orderId });
+            showOrders();
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+    }
+
+    guestTopBar().then(showOrders).catch(e => showMessage(e.message, true));
+    setInterval(showOrders, 5000);   // check for status changes every 5 seconds
+</script>
+</body>
+</html>

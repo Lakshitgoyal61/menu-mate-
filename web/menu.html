@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Menu - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+
+<main class="container">
+    <div id="message" class="msg"></div>
+    <div class="layout">
+        <div id="menu"></div>
+
+        <div class="card">
+            <h3>Your cart</h3>
+            <div id="cart"></div>
+            <div id="checkout">
+                <p><b id="cartTotal"></b></p>
+                <input id="guestName" placeholder="Your name" maxlength="30">
+                <button class="btn btn-accent" onclick="placeOrder()">Place order</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    const token = tableToken();
+    let dishes = [];   // the whole menu from the server
+
+    // The cart is kept in the browser (localStorage): { dishId: quantity }
+    function getCart() { return JSON.parse(localStorage.getItem('cart-' + token) || '{}'); }
+    function saveCart(cart) { localStorage.setItem('cart-' + token, JSON.stringify(cart)); showCart(); }
+
+    function add(id) {
+        const cart = getCart();
+        cart[id] = (cart[id] || 0) + 1;
+        saveCart(cart);
+    }
+
+    function removeOne(id) {
+        const cart = getCart();
+        cart[id] = cart[id] - 1;
+        if (cart[id] <= 0) delete cart[id];
+        saveCart(cart);
+    }
+
+    function showMenu() {
+        const groups = groupByCategory(dishes);
+        let html = '';
+        for (const category in groups) {
+            html += `<div class="card"><h3>${esc(category)}</h3>`;
+            for (const d of groups[category]) {
+                html += `<div class="row ${d.available ? '' : 'sold-out'}">
+                    <div>${esc(d.name)}<div class="muted">about ${d.prepMinutes} min</div></div>
+                    <div><b>${rupees(d.price)}</b>
+                        ${d.available ? `<button class="btn btn-small" onclick="add(${d.id})">Add</button>` : '<span class="tag">Sold out</span>'}
+                    </div>
+                </div>`;
+            }
+            html += '</div>';
+        }
+        document.getElementById('menu').innerHTML = html;
+    }
+
+    function showCart() {
+        const cart = getCart();
+        let html = '', total = 0;
+        for (const id in cart) {
+            const dish = dishes.find(d => d.id == id);
+            if (!dish) continue;
+            const lineTotal = dish.price * cart[id];
+            total += lineTotal;
+            html += `<div class="row"><span>${cart[id]} x ${esc(dish.name)}</span>
+                <span>${rupees(lineTotal)} <button class="btn btn-light btn-small" onclick="removeOne(${id})">−</button></span></div>`;
+        }
+        document.getElementById('cart').innerHTML = html || '<p class="muted">Your cart is empty.</p>';
+        document.getElementById('cartTotal').textContent = 'Total: ' + rupees(total);
+        document.getElementById('checkout').style.display = html ? 'block' : 'none';
+    }
+
+    async function placeOrder() {
+        const cart = getCart();
+        const items = Object.keys(cart).map(id => id + ':' + cart[id]).join(',');   // "3:2,7:1"
+        const guestName = document.getElementById('guestName').value;
+        try {
+            await postForm('/api/guest/order', { token, guestName, items });
+            localStorage.removeItem('cart-' + token);
+            localStorage.setItem('guestName', guestName);
+            location.href = '/orders.html?table=' + encodeURIComponent(token) + '&placed=1';
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+    }
+
+    async function load() {
+        try {
+            await guestTopBar();
+            dishes = await getJson('/api/guest/menu');
+            document.getElementById('guestName').value = localStorage.getItem('guestName') || '';
+            showMenu();
+            showCart();
+        } catch (e) {
+            document.querySelector('main').innerHTML = `<h2>${esc(e.message)}</h2><a href="/">Home</a>`;
+        }
+    }
+    load();
+</script>
+</body>
+</html>

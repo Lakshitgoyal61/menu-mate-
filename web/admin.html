@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+
+<main class="container">
+    <div id="message" class="msg"></div>
+    <div class="layout">
+        <div>
+            <h1>Menu</h1>
+            <div id="menu" class="card"></div>
+        </div>
+
+        <form class="card" onsubmit="saveDish(event)">
+            <h3 id="formTitle">Add dish</h3>
+            <input type="hidden" id="id">
+            <label for="name">Name</label><input id="name" required>
+            <label for="category">Category</label><input id="category" placeholder="Starters, Desserts..." required>
+            <label for="price">Price (₹)</label><input id="price" type="number" step="0.01" min="1" required>
+            <label for="prepMinutes">Prep time (minutes)</label><input id="prepMinutes" type="number" min="1" required>
+            <label><input id="available" type="checkbox" checked style="width:auto"> Available</label><br><br>
+            <button class="btn" type="submit">Save</button>
+            <button class="btn btn-light" type="button" onclick="clearForm()">New dish</button>
+        </form>
+    </div>
+
+    <h1>Tables &amp; QR codes</h1>
+    <div id="tables" class="grid"></div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    let dishes = [];
+
+    async function showMenu() {
+        dishes = await getJson('/api/admin/menu');
+        document.getElementById('menu').innerHTML = dishes.map(d => `
+            <div class="row ${d.available ? '' : 'sold-out'}">
+                <div>${esc(d.name)} <div class="muted">${esc(d.category)} · ${rupees(d.price)} · ${d.prepMinutes} min</div></div>
+                <div>
+                    <button class="btn btn-light btn-small" onclick="editDish(${d.id})">Edit</button>
+                    <button class="btn btn-small" onclick="toggle(${d.id})">${d.available ? 'Mark sold out' : 'Mark available'}</button>
+                </div>
+            </div>`).join('');
+    }
+
+    function editDish(id) {
+        const d = dishes.find(x => x.id === id);
+        document.getElementById('formTitle').textContent = 'Edit dish';
+        document.getElementById('id').value = d.id;
+        document.getElementById('name').value = d.name;
+        document.getElementById('category').value = d.category;
+        document.getElementById('price').value = d.price;
+        document.getElementById('prepMinutes').value = d.prepMinutes;
+        document.getElementById('available').checked = d.available;
+    }
+
+    function clearForm() {
+        document.getElementById('formTitle').textContent = 'Add dish';
+        for (const field of ['id', 'name', 'category', 'price', 'prepMinutes']) document.getElementById(field).value = '';
+        document.getElementById('available').checked = true;
+    }
+
+    async function saveDish(event) {
+        event.preventDefault();
+        try {
+            await postForm('/api/admin/save', {
+                id: document.getElementById('id').value,
+                name: document.getElementById('name').value,
+                category: document.getElementById('category').value,
+                price: document.getElementById('price').value,
+                prepMinutes: document.getElementById('prepMinutes').value,
+                available: document.getElementById('available').checked
+            });
+            showMessage('Dish saved.', false);
+            clearForm();
+            showMenu();
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+    }
+
+    async function toggle(id) {
+        await postForm('/api/admin/toggle', { id });
+        showMenu();
+    }
+
+    async function showTables() {
+        const data = await getJson('/api/admin/tables');
+        document.getElementById('tables').innerHTML = data.tables.map(t => `
+            <div class="card" style="text-align:center">
+                <b>Table ${t.number}</b> ${t.vip ? '<span class="tag VIP">VIP</span>' : ''}
+                <img src="/api/admin/qr?token=${encodeURIComponent(t.token)}" alt="QR code of table ${t.number}" style="width:100%">
+                <div class="muted" style="word-break:break-all">${esc(data.baseUrl)}/menu.html?table=${esc(t.token)}</div>
+            </div>`).join('');
+    }
+
+    staffTopBar().then(() => { showMenu(); showTables(); }).catch(e => showMessage(e.message, true));
+</script>
+</body>
+</html>

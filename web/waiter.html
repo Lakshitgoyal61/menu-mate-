@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Waiter - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+
+<main class="container narrow">
+    <div id="message" class="msg"></div>
+    <h1>Ready to serve</h1>
+    <div id="orders"></div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    async function showReady() {
+        const orders = await getJson('/api/staff/waiter');
+        let html = orders.length ? '' : '<p class="muted">Nothing is ready yet.</p>';
+        for (const o of orders) {
+            html += `<div class="card"><div class="row">
+                <div><b>Table ${o.tableNumber}</b> <span class="muted">Order #${o.id} for ${esc(o.guestName)}</span>
+                    ${o.items.map(i => `<div class="muted">${i.quantity} x ${esc(i.name)}</div>`).join('')}</div>
+                <button class="btn" onclick="served(${o.id}, ${o.version})">Served</button>
+            </div></div>`;
+        }
+        document.getElementById('orders').innerHTML = html;
+    }
+
+    async function served(orderId, version) {
+        try {
+            await postForm('/api/staff/served', { orderId, version });
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+        showReady();
+    }
+
+    staffTopBar().then(showReady).catch(e => showMessage(e.message, true));
+    setInterval(showReady, 5000);
+</script>
+</body>
+</html>

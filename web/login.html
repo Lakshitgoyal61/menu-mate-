@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Staff login - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar"><div class="container"><a class="brand" href="/">Menu Mate</a></div></div>
+
+<main class="container" style="max-width: 420px">
+    <h1>Staff login</h1>
+    <div id="message" class="msg"></div>
+    <form class="card" onsubmit="login(event)">
+        <label for="email">Email</label>
+        <input id="email" type="email" required autofocus>
+        <label for="password">Password</label>
+        <input id="password" type="password" required>
+        <button class="btn" type="submit">Log in</button>
+    </form>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    async function login(event) {
+        event.preventDefault();   // do not reload the page
+        try {
+            const result = await postForm('/api/staff/login', {
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            });
+            // each role goes to its own screen
+            if (result.role === 'ADMIN') location.href = '/admin.html';
+            else if (result.role === 'KITCHEN') location.href = '/kitchen.html';
+            else location.href = '/waiter.html';
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bill - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+
+<main class="container narrow">
+    <div id="message" class="msg"></div>
+    <h1>Bill</h1>
+    <div id="bill" class="card"></div>
+
+    <div class="card">
+        <label for="guests">Split between how many people?</label>
+        <input id="guests" type="number" min="1" max="20" value="1" onchange="showBill()">
+        <div id="shares"></div>
+    </div>
+
+    <button class="btn btn-accent" onclick="pay()">Pay bill</button>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    const token = tableToken();
+
+    async function showBill() {
+        const guests = document.getElementById('guests').value || 1;
+        const bill = await getJson('/api/guest/bill?token=' + encodeURIComponent(token) + '&guests=' + guests);
+        document.getElementById('bill').innerHTML = `
+            <div class="row"><span>Subtotal</span><span>${rupees(bill.subtotal)}</span></div>
+            <div class="row"><span>GST 5%</span><span>${rupees(bill.gst)}</span></div>
+            <div class="row"><span>Service charge 10%</span><span>${rupees(bill.service)}</span></div>
+            <div class="row"><b>Total</b><b>${rupees(bill.total)}</b></div>`;
+        document.getElementById('shares').innerHTML = bill.shares
+            .map((share, i) => `<div class="row"><span>Guest ${i + 1}</span><b>${rupees(share)}</b></div>`).join('');
+    }
+
+    async function pay() {
+        try {
+            await postForm('/api/guest/pay', { token });
+            showMessage('Thank you! Your bill is paid.', false);
+            showBill();
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+    }
+
+    guestTopBar().then(showBill).catch(e => showMessage(e.message, true));
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kitchen - Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+
+<main class="container">
+    <div id="message" class="msg"></div>
+    <h1>Kitchen queue</h1>
+    <p class="muted">score = 2 × minutes waiting + 15 if VIP + (30 − prep minutes). Highest score is cooked first.</p>
+    <div id="tickets" class="grid"></div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    async function showQueue() {
+        const tickets = await getJson('/api/staff/kitchen');   // already sorted by the PriorityQueue in Java
+        let html = tickets.length ? '' : '<p class="muted">No orders to cook.</p>';
+        tickets.forEach((t, index) => {
+            const o = t.order;
+            html += `<div class="card ${index === 0 ? 'first' : ''}">
+                <div class="row"><b>#${index + 1} · Order ${o.id} · Table ${o.tableNumber} ${o.vip ? '<span class="tag VIP">VIP</span>' : ''}</b>
+                    <span class="tag ${o.status}">${o.status}</span></div>
+                ${o.items.map(i => `<div class="row">${i.quantity} x ${esc(i.name)}</div>`).join('')}
+                <div class="row"><span>Score <b>${t.score}</b></span>
+                    <button class="btn btn-small" onclick="nextStep(${o.id}, ${o.version})">
+                        ${o.status === 'PLACED' ? 'Start cooking' : 'Mark ready'}</button></div>
+            </div>`;
+        });
+        document.getElementById('tickets').innerHTML = html;
+    }
+
+    async function nextStep(orderId, version) {
+        try {
+            await postForm('/api/staff/kitchen-next', { orderId, version });
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+        showQueue();
+    }
+
+    staffTopBar().then(showQueue).catch(e => showMessage(e.message, true));
+    setInterval(showQueue, 5000);   // new orders appear within 5 seconds
+</script>
+</body>
+</html>

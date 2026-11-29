@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Menu Mate</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar">
+    <div class="container">
+        <a class="brand" href="/">Menu Mate</a>
+        <nav><a href="/login.html">Staff login</a></nav>
+    </div>
+</div>
+
+<main class="container">
+    <section class="hero">
+        <span class="pill">Pure veg</span>
+        <h1>Order from your table.</h1>
+        <p class="muted">Scan the QR code on your table, choose your food and pay, with no waiting.</p>
+    </section>
+
+    <h2>Tables</h2>
+    <div id="tables" class="tables"></div>
+
+    <h2>On the menu</h2>
+    <div id="menu" class="grid"></div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+    async function load() {
+        const tables = await getJson('/api/guest/tables');
+        document.getElementById('tables').innerHTML = tables.map(t => `
+            <a class="table-link ${t.vip ? 'vip' : ''}" href="/menu.html?table=${encodeURIComponent(t.token)}">
+                <b>${t.number}</b>${t.vip ? 'VIP' : 'Table'}
+            </a>`).join('');
+
+        const groups = groupByCategory(await getJson('/api/guest/menu'));
+        let html = '';
+        for (const category in groups) {
+            html += `<div class="card"><h3>${esc(category)}</h3>`;
+            for (const dish of groups[category]) {
+                html += `<div class="row"><span>${esc(dish.name)}</span><span>${rupees(dish.price)}</span></div>`;
+            }
+            html += '</div>';
+        }
+        document.getElementById('menu').innerHTML = html;
+    }
+    load();
+</script>
+</body>
+</html>
