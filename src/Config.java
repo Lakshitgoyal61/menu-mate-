@@ -56,6 +56,10 @@ public class Config {
         if (fromEnv != null && !fromEnv.isBlank()) {
             return fromEnv;
         }
+        String render = System.getenv("RENDER_EXTERNAL_URL");   // set automatically by Render
+        if (render != null && !render.isBlank()) {
+            return render;
+        }
         String configured = get("base.url");
         if (configured == null || configured.contains("localhost") || configured.contains("127.0.0.1")) {
             String lan = lanAddress();

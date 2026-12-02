@@ -1,0 +1,7 @@
+.git
+.env
+out
+config.properties
+*.pdf
+*.png
+*.bat
