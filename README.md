@@ -38,7 +38,7 @@ menu-mate-java/
 │   ├── Bill.java          GST, service charge, exact split
 │   ├── QrCode.java        draws the QR picture
 │   ├── Http.java          read forms, send JSON, send files
-│   ├── Config.java        reads config.properties
+│   ├── Config.java        reads environment variables, .env, then config.properties
 │   └── AppException.java  error with an HTTP status code
 └── web/                FRONTEND (HTML + CSS + JavaScript)
     ├── index.html      home page (tables + menu)

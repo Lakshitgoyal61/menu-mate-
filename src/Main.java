@@ -23,7 +23,7 @@ public class Main {
         server.createContext("/", Main::handle);
         server.setExecutor(Executors.newFixedThreadPool(10));   // 10 threads: many browsers at once
         server.start();
-        System.out.println("Menu Mate is running: http://localhost:" + Config.port());
+        System.out.println("Menu Mate is running on port " + Config.port() + "  (" + Config.baseUrl() + ")");
     }
 
     private static void handle(HttpExchange ex) {
